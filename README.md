@@ -86,6 +86,14 @@ npm run create-user -- joao OutraSenha456 owner
 
 No plano grátis o servidor "dorme" quando fica parado e a primeira visita demora alguns segundos. Os dados ficam no banco, então nada se perde.
 
+### Vercel
+
+1. Importe o repositório na Vercel.
+2. Faça um novo deploy. A versão da Vercel usa o JSON local como catálogo mock.
+3. Não é necessário configurar `DATABASE_URL`, `SESSION_SECRET` ou outras variáveis de autenticação.
+
+O servidor com banco e autenticação continua disponível no projeto para uso posterior.
+
 ### Docker (qualquer servidor)
 
 ```bash

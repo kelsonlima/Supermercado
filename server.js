@@ -26,14 +26,11 @@ const TZ = Rules.TZ;
 const COOKIE_NAME = "paleta_session";
 const SESSION_HOURS = 12;
 
-if (!process.env.DATABASE_URL) {
-  console.error("Falta DATABASE_URL no .env (endereço do banco PostgreSQL).");
-  process.exit(1);
-}
-if (SESSION_SECRET.length < 32) {
-  console.error("SESSION_SECRET precisa ter pelo menos 32 caracteres. Veja o .env.example.");
-  process.exit(1);
-}
+const CONFIG_ERROR = !process.env.DATABASE_URL
+  ? "Falta DATABASE_URL (endereço do banco PostgreSQL)."
+  : SESSION_SECRET.length < 32
+    ? "SESSION_SECRET precisa ter pelo menos 32 caracteres."
+    : "";
 
 const { CANCELLED } = Rules;
 const CATEGORIES = [
@@ -1237,6 +1234,10 @@ app.use((err, req, res, next) => {
 /* ------------------------------------------------------------------ */
 
 function start() {
+  if (CONFIG_ERROR) {
+    console.error(CONFIG_ERROR);
+    process.exit(1);
+  }
   return init()
     .then(() => {
       // Remoção automática de dados antigos (só age se o dono definiu um prazo nas configurações)
@@ -1251,6 +1252,12 @@ function start() {
     });
 }
 
-module.exports = { app, start, runRetention: () => extra.runRetention() };
+module.exports = {
+  app,
+  start,
+  init,
+  configError: CONFIG_ERROR,
+  runRetention: () => extra.runRetention()
+};
 
 if (require.main === module) start();
