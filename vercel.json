@@ -1,15 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index"
-    }
-  ],
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "{public/**,importacao/produtos-10mil-prontos-para-importar.json}",
-      "maxDuration": 30
-    }
-  }
+  "outputDirectory": "public",
+  "cleanUrls": false,
+  "trailingSlash": false
 }
