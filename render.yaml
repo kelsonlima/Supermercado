@@ -1,0 +1,23 @@
+# Render Blueprint: New -> Blueprint -> escolha o repositório
+services:
+  - type: web
+    name: paleta-delivery
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: SESSION_SECRET
+        generateValue: true
+      # Preencha estes no painel do Render (ficam secretos, não vão para o GitHub):
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_USER
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

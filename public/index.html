@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paleta Delivery — Supermercado Paleta</title>
+  <meta name="description" content="Supermercado Paleta: faça suas compras do dia a dia pelo site e receba em casa. Pix, cartão ou dinheiro na entrega, com acompanhamento do pedido.">
+  <meta name="theme-color" content="#f36509">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Supermercado Paleta">
+  <meta property="og:title" content="Paleta Delivery — Supermercado Paleta">
+  <meta property="og:description" content="Compras do dia a dia com entrega na sua casa. Acompanhe o pedido pelo site.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="top">
+    <span class="top-msg"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M8.5 17.5h5l3-7.5h2.5M12 6h3l1 4"/></svg>Entrega na sua casa • Compras rápidas e práticas</span>
+    <button type="button" class="link-btn" data-open-admin><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Acesso da Empresa</button>
+  </div>
+
+  <header>
+    <div class="head">
+      <button type="button" class="brand" id="brandHome" aria-label="Ir para o início da loja">
+        <span id="btnStatus"></span>
+        <span>
+          <b>Paleta</b>
+          <small>SUPERMERCADO • DELIVERY</small>
+        </span>
+      </button>
+
+      <div class="search">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <input id="search" type="search" placeholder="O que você está procurando?" autocomplete="off">
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn admin-open" data-open-admin aria-label="Abrir painel da empresa">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Painel
+          <svg class="ico ico-gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>
+        </button>
+        <button type="button" class="btn cart-head" id="openCartBtn" aria-label="Abrir carrinho">
+          <svg class="ico ico-cart" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h3l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.2a1.5 1.5 0 0 0 1.5-1.1L20.8 8H6.2"/></svg>
+          <span id="cartCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="store" id="store">
+      <div class="active-tracker" id="activeTracker" aria-live="polite"></div>
+      <section class="delivery-status is-open" id="deliveryStatus" aria-live="polite">
+        <span class="delivery-status-icon" aria-hidden="true">🛵</span>
+        <div class="delivery-status-copy">
+          <strong id="deliveryStatusTitle">Delivery funcionando</strong>
+          <span id="deliveryStatusDetail">Recebendo pedidos agora • Hoje, das 8h às 11h30 e das 14h às 16h30</span>
+        </div>
+        <span class="delivery-status-pill" id="deliveryStatusPill">ABERTO</span>
+      </section>
+      <div class="lookup-row"><button type="button" class="linklike" data-open-lookup>🔎 Já fez um pedido? Consultar andamento</button></div>
+
+      <div class="store-content">
+        <div class="hero" id="ofertas">
+          <div class="hero-copy">
+            <span class="tag">MERCADO NA SUA <b>CASA</b></span>
+            <h1>Sua compra do dia, sem sair de casa.</h1>
+            <p>Escolha seus produtos, pague como preferir e acompanhe seu delivery pelo Paleta.</p>
+            <button type="button" class="btn hero-cta" id="scrollProductsBtn">Ver produtos <span>→</span></button>
+          </div>
+          <img class="hero-art" src="images/hero-art.jpg" alt="" aria-hidden="true">
+        </div>
+        <div class="hero-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+
+        <div class="section-head" id="compre-categoria">
+          <div>
+            <h2>Compre por categoria</h2>
+            <p>Encontre o que você precisa</p>
+          </div>
+          <button type="button" class="btn see-all" id="seeAllCategoriesBtn">Ver todas <span>→</span></button>
+        </div>
+        <div class="cat-cards" id="catCards">
+          <button type="button" class="cat-card" data-card-category="Limpeza"><img src="images/cat-limpeza.jpg" alt=""><span>Limpeza</span></button>
+          <button type="button" class="cat-card" data-card-category="Bebidas"><img src="images/cat-bebidas.jpg" alt=""><span>Bebidas</span></button>
+          <button type="button" class="cat-card" data-card-category="Hortifruti"><img src="images/cat-hortifruti.jpg" alt=""><span>Hortifruti</span></button>
+          <button type="button" class="cat-card" data-card-category="Carnes e peixes"><img src="images/cat-carnes.jpg" alt=""><span>Carnes e peixes</span></button>
+          <button type="button" class="cat-card" data-card-category="Frios e laticínios"><img src="images/cat-frios.jpg" alt=""><span>Frios e laticínios</span></button>
+          <button type="button" class="cat-card" data-card-category="Biscoitos e chocolates"><img src="images/cat-biscoitos.jpg" alt=""><span>Biscoitos e doces</span></button>
+        </div>
+
+        <div class="section-head" id="produtos">
+          <div>
+            <h2>Nossos produtos</h2>
+            <p>Seleção de produtos do Supermercado Paleta</p>
+          </div>
+          <button type="button" class="btn see-all" id="seeAllProductsBtn">Ver todos <span>→</span></button>
+          <span class="sr-only" id="resultCount" aria-live="polite">0 itens</span>
+        </div>
+        <div class="grid" id="productGrid"></div>
+        <nav class="pager" id="productPager" aria-label="Paginação de produtos"></nav>
+      </div>
+    </section>
+
+    <section class="admin" id="admin" aria-label="Painel de gestão">
+      <div class="section-head">
+        <div>
+          <h2 id="adminTitle">Painel de Gestão — Supermercado Paleta</h2>
+          <p id="adminSubtitle">Controle de pedidos, delivery, estoque, catálogo e gestão</p>
+        </div>
+        <div class="admin-header-actions">
+          <button type="button" class="btn outline sm" id="switchAccountBtn">Sair / Trocar acesso</button>
+          <button type="button" class="btn light sm" id="closeAdminBtn">Voltar à loja</button>
+        </div>
+      </div>
+
+      <div class="admin-shell">
+        <aside class="sidebar" id="adminSidebar" aria-label="Navegação lateral do painel"></aside>
+        <div class="admin-workspace" id="adminWorkspace"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Supermercado Paleta • Paleta Delivery<br>
+    <span class="footer-sub">Praticidade para suas compras do dia a dia.</span><br>
+    <span class="footer-links"><a href="privacidade.html">Política de Privacidade</a> • <button type="button" class="linklike" data-open-lookup>Consultar pedido</button></span>
+  </footer>
+
+  <a class="wa-float" id="waFloat" href="#" target="_blank" rel="noopener" aria-label="Falar com o mercado no WhatsApp">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M16.04 4C9.4 4 4 9.35 4 15.95c0 2.1.56 4.15 1.62 5.95L4 28l6.27-1.6a12.1 12.1 0 0 0 5.77 1.47C22.68 27.87 28 22.5 28 15.9 28 9.3 22.68 4 16.04 4Zm0 21.8c-1.83 0-3.62-.5-5.18-1.43l-.37-.22-3.72.95 1-3.6-.24-.37a9.8 9.8 0 0 1-1.5-5.2c0-5.4 4.44-9.8 9.9-9.8 5.45 0 9.88 4.4 9.88 9.8s-4.43 9.87-9.77 9.87Zm5.42-7.37c-.3-.15-1.76-.86-2.03-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.46-.88-.78-1.47-1.74-1.64-2.04-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.6-.92-2.2-.24-.57-.48-.5-.67-.5h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.48.7.3 1.26.48 1.7.62.72.22 1.37.2 1.88.12.57-.08 1.76-.72 2-1.4.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"/></svg>
+  </a>
+
+  <!-- Carrinho -->
+  <div class="overlay" id="cartModal" role="dialog" aria-modal="true" aria-labelledby="cartModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="cartModalTitle">Seu carrinho</h2>
+        <button type="button" class="x" data-close-modal="cartModal" aria-label="Fechar carrinho">×</button>
+      </div>
+      <div id="cartItems"></div>
+      <div class="total">
+        <span>Subtotal</span>
+        <span id="cartTotal">R$ 0,00</span>
+      </div>
+      <div class="cart-note" id="cartNote" hidden></div>
+      <div class="modal-actions-stack">
+        <button type="button" class="btn full-w" id="goCheckoutBtn">Ir para pagamento</button>
+        <button type="button" class="btn danger full-w" data-discard-purchase>🗑️ Excluir compra antes de enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagamento & Checkout -->
+  <div class="overlay" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="checkoutModalTitle">Pagamento e Entrega</h2>
+        <button type="button" class="x" data-close-modal="checkoutModal" aria-label="Fechar pagamento">×</button>
+      </div>
+      <form id="checkoutForm">
+        <div class="field">
+          <label>Escolha a forma de pagamento</label>
+          <div class="pay-methods" id="payMethods">
+            <button type="button" class="pay-option active" data-pay="Pix">
+              <span>💠</span>Pix
+            </button>
+            <button type="button" class="pay-option" data-pay="Cartão">
+              <span>💳</span>Cartão
+            </button>
+            <button type="button" class="pay-option" data-pay="Dinheiro físico">
+              <span>💵</span>Dinheiro físico
+            </button>
+          </div>
+          <input type="hidden" id="orderPayment" name="payment" value="Pix">
+        </div>
+
+        <div class="pay-box" id="payDetailsBox"></div>
+
+        <div class="field">
+          <label for="orderName">Seu nome</label>
+          <input id="orderName" name="name" required placeholder="Nome completo">
+        </div>
+        <div class="field">
+          <label for="orderPhone">Seu WhatsApp</label>
+          <input id="orderPhone" name="phone" required placeholder="(83) 99999-9999">
+        </div>
+        <div class="field">
+          <label for="orderAddress">Endereço de entrega</label>
+          <input id="orderAddress" name="address" required placeholder="Rua, número, bairro e ponto de referência">
+        </div>
+        <div class="field" id="zoneField" hidden>
+          <label for="orderZone">Bairro da entrega</label>
+          <select id="orderZone" name="zone"></select>
+        </div>
+        <div class="field">
+          <label for="orderNotes">Observações (opcional)</label>
+          <textarea id="orderNotes" name="notes" placeholder="Ex.: tocar campainha, deixar na portaria"></textarea>
+        </div>
+
+        <label class="check-row consent-row">
+          <input type="checkbox" name="consent" required>
+          <span>Li e aceito a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>. Autorizo usar meu nome, WhatsApp e endereço para entregar este pedido.</span>
+        </label>
+
+        <div class="checkout-summary" id="checkoutSummary"></div>
+        <div class="total checkout-total-bar">
+          <span>Total a pagar</span>
+          <span id="checkoutTotal">R$ 0,00</span>
+        </div>
+
+        <div class="modal-actions-stack">
+          <button class="btn" type="submit">Enviar pedido</button>
+          <button class="btn outline" type="button" id="backToCartBtn">← Voltar e editar itens</button>
+          <button class="btn danger" type="button" data-discard-purchase>🗑️ Excluir compra antes de enviar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Login Limpo (apenas Usuário e Senha, sem seletor e sem texto pré-preenchido) -->
+  <div class="overlay" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h2 id="loginModalTitle">Entrar no Painel</h2>
+        <button type="button" class="x" data-close-modal="loginModal" aria-label="Fechar login">×</button>
+      </div>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginUser">Usuário</label>
+          <input id="loginUser" name="user" required autocomplete="off" placeholder="Digite seu login">
+        </div>
+        <div class="field">
+          <label for="adminPass">Senha</label>
+          <input id="adminPass" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
+        </div>
+        <button class="btn" type="submit">Acessar painel</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Consultar pedido em outro aparelho -->
+  <div class="overlay" id="lookupModal" role="dialog" aria-modal="true" aria-labelledby="lookupModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h2 id="lookupModalTitle">Consultar pedido</h2>
+        <button type="button" class="x" data-close-modal="lookupModal" aria-label="Fechar consulta">×</button>
+      </div>
+      <form id="lookupForm">
+        <p class="muted" style="margin:0;font-size:13px">Informe o número do pedido (aparece depois do #) e o WhatsApp usado na compra.</p>
+        <div class="field">
+          <label for="lookupId">Número do pedido</label>
+          <input id="lookupId" name="id" inputmode="numeric" required placeholder="Ex.: 128">
+        </div>
+        <div class="field">
+          <label for="lookupPhone">WhatsApp usado no pedido</label>
+          <input id="lookupPhone" name="phone" inputmode="tel" required placeholder="(83) 99999-9999">
+        </div>
+        <button class="btn" type="submit">Consultar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Painel: trocar senha de um usuário -->
+  <div class="overlay" id="userPassModal" role="dialog" aria-modal="true" aria-labelledby="userPassTitle">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h2 id="userPassTitle">Trocar senha</h2>
+        <button type="button" class="x" data-close-modal="userPassModal" aria-label="Fechar">×</button>
+      </div>
+      <form id="userPassForm" autocomplete="off">
+        <input type="hidden" name="id">
+        <p class="muted" id="userPassInfo" style="margin:0;font-size:13px"></p>
+        <div class="field">
+          <label for="userPassInput">Nova senha (mínimo 8 caracteres)</label>
+          <input id="userPassInput" name="password" type="password" minlength="8" required autocomplete="new-password">
+        </div>
+        <button class="btn" type="submit">Salvar nova senha</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Produto CRUD -->
+  <div class="overlay" id="productModal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <div class="modal modal-md">
+      <div class="modal-head">
+        <h2 id="productModalTitle">Novo produto</h2>
+        <button type="button" class="x" data-close-modal="productModal" aria-label="Fechar modal de produto">×</button>
+      </div>
+      <form id="productForm">
+        <input type="hidden" name="id">
+        <div class="field">
+          <label for="prodName">Nome do produto</label>
+          <input id="prodName" name="name" required>
+        </div>
+        <div class="admin-grid">
+          <div class="field">
+            <label for="prodPrice">Preço (R$)</label>
+            <input id="prodPrice" name="price" type="number" min="0" step="0.01" required>
+          </div>
+          <div class="field">
+            <label for="prodUnit">Unidade</label>
+            <input id="prodUnit" name="unit" placeholder="unidade, kg, pacote">
+          </div>
+          <div class="field">
+            <label for="prodEmoji">Emoji de reserva</label>
+            <input id="prodEmoji" name="emoji" placeholder="🛍️">
+          </div>
+        </div>
+        <div class="admin-grid">
+          <div class="field">
+            <label for="prodBrand">Marca</label>
+            <input id="prodBrand" name="brand" placeholder="Ex.: Nestlé">
+          </div>
+          <div class="field">
+            <label for="prodSku">Código / SKU</label>
+            <input id="prodSku" name="sku" placeholder="Código único">
+          </div>
+        </div>
+        <div class="field">
+          <label for="prodImageUrl">Link da imagem (HTTPS)</label>
+          <input id="prodImageUrl" name="imageUrl" type="url" placeholder="https://...">
+          <small>Use uma imagem própria ou autorizada. Se ficar vazio, o sistema mostra o emoji.</small>
+        </div>
+        <div class="field">
+          <label><input type="checkbox" name="active" checked> Produto disponível para venda</label>
+        </div>
+        <div class="field">
+          <label for="prodCategory">Categoria</label>
+          <select id="prodCategory" name="category">
+            <option value="Mercearia">Mercearia</option>
+            <option value="Hortifruti">Hortifruti</option>
+            <option value="Bebidas">Bebidas</option>
+            <option value="Limpeza">Limpeza</option>
+            <option value="Frios e laticínios">Frios e laticínios</option>
+            <option value="Açougue">Açougue</option>
+            <option value="Carnes e peixes">Carnes e peixes</option>
+            <option value="Biscoitos e chocolates">Biscoitos e chocolates</option>
+            <option value="Padaria e confeitaria">Padaria e confeitaria</option>
+            <option value="Congelados">Congelados</option>
+            <option value="Bebê">Bebê</option>
+            <option value="Pet shop">Pet shop</option>
+            <option value="Bazar e utilidades">Bazar e utilidades</option>
+            <option value="Higiene e beleza">Higiene e beleza</option>
+            <option value="Saudáveis">Saudáveis</option>
+          </select>
+        </div>
+        <button class="btn" type="submit">Salvar produto</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Estoque: entrada / saída / contagem -->
+  <div class="overlay" id="stockModal" role="dialog" aria-modal="true" aria-labelledby="stockModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h2 id="stockModalTitle">Movimentar estoque</h2>
+        <button type="button" class="x" data-close-modal="stockModal" aria-label="Fechar">×</button>
+      </div>
+      <form id="stockForm">
+        <input type="hidden" name="id">
+        <p class="muted" id="stockModalInfo" style="margin:0;font-size:13px"></p>
+        <div class="field">
+          <label for="stockKind">Tipo de movimentação</label>
+          <select id="stockKind" name="kind">
+            <option value="entrada">Entrada — chegou mercadoria</option>
+            <option value="saida">Saída — perda, vencimento, consumo</option>
+            <option value="ajuste">Contagem — definir o estoque exato</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="stockQty" id="stockQtyLabel">Quantidade que chegou</label>
+          <input id="stockQty" name="qty" type="number" min="0" step="1" inputmode="numeric" required>
+        </div>
+        <div class="field">
+          <label for="stockNote">Observação (opcional)</label>
+          <input id="stockNote" name="note" maxlength="200" placeholder="Ex.: nota fiscal 1234, vencido, contagem de sábado">
+        </div>
+        <button class="btn" type="submit">Registrar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Estoque: controle e mínimo -->
+  <div class="overlay" id="stockSettingsModal" role="dialog" aria-modal="true" aria-labelledby="stockSettingsTitle">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h2 id="stockSettingsTitle">Controle de estoque</h2>
+        <button type="button" class="x" data-close-modal="stockSettingsModal" aria-label="Fechar">×</button>
+      </div>
+      <form id="stockSettingsForm">
+        <input type="hidden" name="id">
+        <p class="muted" id="stockSettingsInfo" style="margin:0;font-size:13px"></p>
+        <div class="field">
+          <label class="check-row"><input type="checkbox" name="trackStock"> Controlar o estoque deste produto</label>
+          <small>Ligado: a loja baixa o estoque a cada pedido e mostra "Esgotado" quando zerar. Desligado: o produto sempre pode ser vendido.</small>
+        </div>
+        <div class="field">
+          <label for="stockMinInput">Estoque mínimo (alerta de reposição)</label>
+          <input id="stockMinInput" name="stockMin" type="number" min="0" step="1" inputmode="numeric" value="0" required>
+        </div>
+        <button class="btn" type="submit">Salvar</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="rules.js"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
