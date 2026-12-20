@@ -8,7 +8,7 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "public/**",
+      "includeFiles": "{public/**,importacao/produtos-10mil-prontos-para-importar.json}",
       "maxDuration": 30
     }
   }

@@ -2,9 +2,10 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const products = require("../importacao/produtos-10mil-prontos-para-importar.json");
 
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
+const PRODUCTS_FILE = path.join(__dirname, "..", "importacao", "produtos-10mil-prontos-para-importar.json");
+const products = JSON.parse(fs.readFileSync(PRODUCTS_FILE, "utf8"));
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
