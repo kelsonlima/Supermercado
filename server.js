@@ -11,6 +11,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { pool, init } = require("./db");
 const { makeAudit } = require("./audit");
+const { isFirebaseConfigured, verifyIdToken } = require("./firebase");
 const extras = require("./routes-extra");
 const zlib = require("zlib");
 const Rules = require("./public/rules.js");
@@ -260,6 +261,8 @@ app.use(
     contentSecurityPolicy: {
       useDefaults: true,
       directives: {
+        "script-src": ["'self'", "https://www.gstatic.com"],
+        "connect-src": ["'self'", "https://*.googleapis.com", "https://*.firebaseio.com", "https://securetoken.googleapis.com"],
         // Fotos de produtos vêm de endereços HTTPS informados pelo dono
         "img-src": ["'self'", "data:", "https:"],
         // Em http://localhost esta diretiva quebra o carregamento dos arquivos em alguns navegadores
@@ -270,6 +273,10 @@ app.use(
 );
 
 app.get("/healthz", (req, res) => res.json({ ok: true }));
+
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true, firebase: isFirebaseConfigured(), database: Boolean(process.env.DATABASE_URL) });
+});
 
 // Respostas JSON grandes (catálogo, pedidos) saem compactadas — sem dependência extra
 app.use("/api", (req, res, next) => {
@@ -355,6 +362,42 @@ app.post(
 
     issueSession(res, user);
     res.json({ role: user.role });
+  })
+);
+
+// Login opcional via Firebase Authentication. A conta Firebase precisa
+// corresponder a um usuário já cadastrado localmente no painel.
+app.post(
+  "/api/login/firebase",
+  loginLimiter,
+  wrap(async (req, res) => {
+    let claims;
+    try {
+      claims = await verifyIdToken(req.body?.idToken);
+    } catch (err) {
+      if (err.code === "FIREBASE_NOT_CONFIGURED") throw new HttpError(503, err.message);
+      throw new HttpError(401, "Token Firebase inválido ou expirado.");
+    }
+
+    const email = typeof claims.email === "string" ? claims.email.trim().toLowerCase() : "";
+    const username = typeof claims.username === "string"
+      ? claims.username.trim().toLowerCase()
+      : email.includes("@") ? email.split("@", 1)[0] : "";
+    const claimRole = claims.role === "owner" || claims.role === "company" ? claims.role : null;
+    if (!username) throw new HttpError(403, "A conta Firebase não possui um usuário autorizado.");
+
+    const { rows } = await pool.query(
+      "SELECT id, username, role, password_hash FROM users WHERE username = $1",
+      [username]
+    );
+    const user = rows[0];
+    if (!user || (claimRole && user.role !== claimRole)) {
+      await audit(req, "login.firebase.falha", username, "", username);
+      throw new HttpError(403, "Conta Firebase sem permissão para o painel.");
+    }
+    await audit(req, "login.firebase", user.username, "", user.username);
+    issueSession(res, user);
+    res.json({ role: user.role, provider: "firebase" });
   })
 );
 

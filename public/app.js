@@ -24,6 +24,16 @@
 
   const DEFAULT_WHATSAPP = "5583993685861";
 
+  const firebaseReady = (() => {
+    try {
+      if (!window.firebase || !window.PALETA_FIREBASE_CONFIG) return false;
+      if (!firebase.apps.length) firebase.initializeApp(window.PALETA_FIREBASE_CONFIG);
+      return Boolean(firebase.auth);
+    } catch {
+      return false;
+    }
+  })();
+
   // Regras de negócio (taxa, mínimo, horários, mensagens) vêm de rules.js: o mesmo arquivo roda no servidor
   const R = window.PaletaRules;
   const ORDER_STEPS = R.ORDER_STEPS;
@@ -985,10 +995,24 @@
     submitBtn.disabled = true;
 
     try {
-      const { role } = await api("/login", {
-        method: "POST",
-        body: { user: els.loginUser.value.trim(), password: els.adminPass.value }
-      });
+      let role;
+      if (firebaseReady) {
+        const enteredUser = els.loginUser.value.trim().toLowerCase();
+        const email = enteredUser === "admin" ? window.PALETA_ADMIN_EMAIL : enteredUser;
+        if (!email.includes("@")) throw new ApiError("Informe o e-mail cadastrado no Firebase ou use o login admin.", 400);
+        const credential = await firebase.auth().signInWithEmailAndPassword(email, els.adminPass.value);
+        const signedEmail = (credential.user.email || "").toLowerCase();
+        if (signedEmail !== String(window.PALETA_ADMIN_EMAIL || "").toLowerCase()) {
+          await firebase.auth().signOut();
+          throw new ApiError("Esta conta não tem permissão de administrador.", 403);
+        }
+        role = "owner";
+      } else {
+        ({ role } = await api("/login", {
+          method: "POST",
+          body: { user: els.loginUser.value.trim(), password: els.adminPass.value }
+        }));
+      }
 
       state.sessionRole = role;
       state.activeSubTab = role === "owner" ? "overview" : "orders";
@@ -1026,6 +1050,9 @@
   }
 
   async function logout() {
+    if (firebaseReady) {
+      try { await firebase.auth().signOut(); } catch { /* sessão local será encerrada abaixo */ }
+    }
     try {
       await api("/logout", { method: "POST" });
     } catch {

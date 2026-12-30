@@ -1216,3 +1216,7 @@ footer .linklike, footer a { color: inherit; opacity: .9; }
 /* Alertas do painel */
 .alerts-card{border-left:4px solid var(--orange-deep,#e8570c);background:#fff8ee}
 .alerts-card ul{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.7}
+
+/* banner em imagem */
+.hero-banner-btn { display: block; width: 100%; padding: 0; border: 0; background: none; border-radius: 22px; overflow: hidden; cursor: pointer; }
+.hero-banner-btn picture, .hero-banner-btn img { display: block; width: 100%; height: auto; }

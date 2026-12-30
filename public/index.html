@@ -65,14 +65,13 @@
       <div class="lookup-row"><button type="button" class="linklike" data-open-lookup>🔎 Já fez um pedido? Consultar andamento</button></div>
 
       <div class="store-content">
-        <div class="hero" id="ofertas">
-          <div class="hero-copy">
-            <span class="tag">MERCADO NA SUA <b>CASA</b></span>
-            <h1>Sua compra do dia, sem sair de casa.</h1>
-            <p>Escolha seus produtos, pague como preferir e acompanhe seu delivery pelo Paleta.</p>
-            <button type="button" class="btn hero-cta" id="scrollProductsBtn">Ver produtos <span>→</span></button>
-          </div>
-          <img class="hero-art" src="images/hero-art.jpg" alt="" aria-hidden="true">
+        <div class="hero-banner" id="ofertas">
+          <button type="button" class="hero-banner-btn" id="scrollProductsBtn">
+            <picture>
+              <source media="(max-width: 700px)" srcset="images/banner-mercado-mobile.webp" width="1304" height="724">
+              <img src="images/banner-mercado.webp" width="2172" height="724" alt="Mercado na sua casa: sua compra do dia, sem sair de casa. Escolha seus produtos, pague como preferir e acompanhe seu delivery pelo Paleta. Ver produtos.">
+            </picture>
+          </button>
         </div>
         <div class="hero-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
 
@@ -409,6 +408,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="rules.js"></script>
   <script src="app.js" defer></script>
 </body>
