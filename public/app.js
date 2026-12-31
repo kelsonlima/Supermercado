@@ -2,7 +2,7 @@
   "use strict";
 
   // Só o carrinho e o "meu pedido" ficam no aparelho do cliente.
-  // Produtos, pedidos, configurações e usuários agora vivem no servidor.
+  // O catálogo fica no Firestore; pedidos e configurações continuam no servidor.
   const STORAGE_KEYS = {
     cart: "paleta_cart",
     myOrders: "paleta_my_orders"
@@ -33,6 +33,8 @@
       return false;
     }
   })();
+  const firestoreReady = firebaseReady && typeof firebase.firestore === "function";
+  const FIRESTORE_PRODUCT_ID_BASE = 1000000000;
 
   // Regras de negócio (taxa, mínimo, horários, mensagens) vêm de rules.js: o mesmo arquivo roda no servidor
   const R = window.PaletaRules;
@@ -299,8 +301,50 @@
     loadCatalog().catch(() => {});
   }
 
+  function productCollection() {
+    if (!firestoreReady) throw new ApiError("Firestore não está disponível nesta versão do site.", 503);
+    return firebase.firestore().collection("products");
+  }
+
+  function isFirestoreAdmin() {
+    const user = firebaseReady ? firebase.auth().currentUser : null;
+    return Boolean(user && String(user.email || "").toLowerCase() === String(window.PALETA_ADMIN_EMAIL || "").toLowerCase());
+  }
+
+  function mapFirestoreProduct(doc) {
+    const data = doc.data();
+    const id = Number(data.id ?? doc.id);
+    if (!Number.isSafeInteger(id) || id <= 0) throw new ApiError("O catálogo contém um produto com identificador inválido.", 500);
+    return { ...data, id, firestore: true };
+  }
+
+  async function loadFirestoreProducts() {
+    const collection = productCollection();
+    const query = isFirestoreAdmin() ? collection : collection.where("active", "==", true);
+    const snapshot = await query.get();
+    return snapshot.docs.map(mapFirestoreProduct).sort((a, b) => a.id - b.id);
+  }
+
+  async function nextFirestoreProductId() {
+    const collection = productCollection();
+    let id = state.products.reduce((max, product) => Math.max(max, Number(product.id) || 0), FIRESTORE_PRODUCT_ID_BASE) + 1;
+    for (let attempt = 0; attempt < 100 && id <= 2147483647; attempt += 1, id += 1) {
+      if (!(await collection.doc(String(id)).get()).exists) return id;
+    }
+    throw new ApiError("Não foi possível reservar um identificador para o produto.", 409);
+  }
+
+  async function saveFirestoreProduct(existingId, payload) {
+    if (!isFirestoreAdmin()) throw new ApiError("Entre no painel com a conta administradora do Firebase para editar produtos.", 403);
+    const id = existingId || await nextFirestoreProductId();
+    const product = { ...payload, id };
+    await productCollection().doc(String(id)).set(product);
+    return { ...product, firestore: true };
+  }
+
   async function loadCatalog() {
-    const [products, settings] = await Promise.all([api("/products"), api("/settings")]);
+    const productsRequest = firestoreReady ? loadFirestoreProducts() : api("/products");
+    const [products, settings] = await Promise.all([productsRequest, api("/settings")]);
     state.products = products;
     for (const [id, value] of Object.entries(state.cart)) {
       const line = readCartLine(value);
@@ -1219,10 +1263,15 @@
   async function handleProductSubmit(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const existingId = Number(data.get("id"));
+    const rawId = String(data.get("id") || "").trim();
+    const existingId = rawId ? Number(rawId) : null;
     const name = String(data.get("name") || "").trim();
     const price = Number(data.get("price"));
 
+    if (rawId && (!Number.isSafeInteger(existingId) || existingId <= 0)) {
+      showToast("O identificador do produto é inválido.");
+      return;
+    }
     if (!name || !Number.isFinite(price) || price < 0) {
       showToast("Informe um nome válido e preço maior ou igual a zero.");
       return;
@@ -1241,9 +1290,11 @@
     };
 
     try {
-      const saved = existingId
-        ? await api(`/admin/products/${existingId}`, { method: "PUT", body: payload, admin: true })
-        : await api("/admin/products", { method: "POST", body: payload, admin: true });
+      const saved = firestoreReady
+        ? await saveFirestoreProduct(existingId, payload)
+        : existingId
+          ? await api(`/admin/products/${existingId}`, { method: "PUT", body: payload, admin: true })
+          : await api("/admin/products", { method: "POST", body: payload, admin: true });
 
       if (existingId) {
         state.products = state.products.map((p) => (Number(p.id) === existingId ? saved : p));
@@ -1266,7 +1317,12 @@
     if (!target) return;
     if (!window.confirm(`Excluir "${target.name}" do catálogo?`)) return;
     try {
-      await api(`/admin/products/${Number(productId)}`, { method: "DELETE", admin: true });
+      if (firestoreReady) {
+        if (!isFirestoreAdmin()) throw new ApiError("Entre no painel com a conta administradora do Firebase para excluir produtos.", 403);
+        await productCollection().doc(String(Number(productId))).delete();
+      } else {
+        await api(`/admin/products/${Number(productId)}`, { method: "DELETE", admin: true });
+      }
       state.products = state.products.filter((p) => Number(p.id) !== Number(productId));
       // Não apaga silenciosamente a cópia que o cliente tem no carrinho.
       // Ela será identificada como indisponível e poderá ser removida pelo cliente.
@@ -1725,6 +1781,39 @@
       };
     });
     let inserted = 0, updated = 0;
+    if (firestoreReady) {
+      if (!isFirestoreAdmin()) throw new ApiError("Entre no painel com a conta administradora do Firebase para importar produtos.", 403);
+      const collection = productCollection();
+      const existingBySku = new Map();
+      for (const product of state.products) {
+        const key = String(product.sku || "").trim().toLowerCase();
+        if (key) existingBySku.set(key, Number(product.id));
+      }
+      const seenSkus = new Set();
+      let nextId = state.products.reduce((max, product) => Math.max(max, Number(product.id) || 0), FIRESTORE_PRODUCT_ID_BASE) + 1;
+      const records = products.map((product) => {
+        const key = String(product.sku || "").trim().toLowerCase();
+        if (key && seenSkus.has(key)) throw new Error(`SKU repetido na planilha: ${product.sku}`);
+        if (key) seenSkus.add(key);
+        const existingId = key ? existingBySku.get(key) : null;
+        const id = existingId || nextId++;
+        return { ...product, id };
+      });
+      for (let start = 0; start < records.length; start += 450) {
+        const batch = firebase.firestore().batch();
+        for (const record of records.slice(start, start + 450)) {
+          batch.set(collection.doc(String(record.id)), record, { merge: true });
+          if (record.sku && existingBySku.has(String(record.sku).trim().toLowerCase())) updated++;
+          else inserted++;
+        }
+        await batch.commit();
+      }
+      await loadCatalog();
+      renderCategories(); renderProducts(); renderAdmin();
+      showToast(`Importação concluída: ${inserted} novos e ${updated} atualizados.`);
+      return;
+    }
+
     for (let start = 0; start < products.length; start += 5000) {
       const batch = products.slice(start, start + 5000);
       const result = await api("/admin/products/import", { method: "POST", body: { products: batch }, admin: true });
@@ -3763,16 +3852,24 @@ ${line("Taxa de entrega", formatMoney(o.deliveryFee))}
     try {
       await loadCatalog();
     } catch (err) {
-      state.products = DEMO_PRODUCTS;
-      renderCategories();
-      renderProducts();
-      updateCartBadge();
-      showToast("Catálogo demonstrativo carregado. Configure o PostgreSQL para ativar pedidos e salvar produtos.");
-      if (!document.querySelector(".demo-notice")) {
-        const notice = document.createElement("div");
-        notice.className = "demo-notice";
-        notice.textContent = "Modo demonstração: conecte o banco PostgreSQL para ativar pedidos, login administrativo e cadastro permanente de produtos.";
-        els.productGrid.before(notice);
+      if (firestoreReady) {
+        state.products = [];
+        renderCategories();
+        renderProducts();
+        updateCartBadge();
+        showToast(`Não foi possível carregar o catálogo do Firestore: ${err.message}`);
+      } else {
+        state.products = DEMO_PRODUCTS;
+        renderCategories();
+        renderProducts();
+        updateCartBadge();
+        showToast("Catálogo demonstrativo carregado. Configure o PostgreSQL para ativar pedidos e salvar produtos.");
+        if (!document.querySelector(".demo-notice")) {
+          const notice = document.createElement("div");
+          notice.className = "demo-notice";
+          notice.textContent = "Modo demonstração: conecte o banco PostgreSQL para ativar pedidos, login administrativo e cadastro permanente de produtos.";
+          els.productGrid.before(notice);
+        }
       }
     }
     refreshMyOrder();
