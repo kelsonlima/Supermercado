@@ -13,6 +13,8 @@
     "create-user": "node scripts/create-user.js",
     "configurar-admin": "node scripts/setup-admin.js",
     "preparar-catalogo": "node scripts/preparar-catalogo-sri-lanka.js",
+    "preparar-imagens": "node scripts/prepare-product-images.js",
+    "importar-firestore-produtos": "node scripts/import-products-firestore.js",
     "check": "node scripts/check-syntax.js",
     "test": "node --test",
     "ci": "npm run check && npm test",

@@ -1,6 +1,6 @@
 # Paleta Delivery — Supermercado Paleta
 
-Loja de delivery + painel de gestão, com banco de dados PostgreSQL, login no servidor e pedidos sincronizados entre aparelhos.
+Loja de delivery + painel de gestão, com catálogo no Firebase Firestore e pedidos/configurações no PostgreSQL.
 
 ```
 paleta/
@@ -92,7 +92,18 @@ No plano grátis o servidor "dorme" quando fica parado e a primeira visita demor
 2. Faça um novo deploy. A Vercel publica os arquivos de `public/` como site estático.
 3. Não é necessário configurar `DATABASE_URL`, `SESSION_SECRET` ou outras variáveis de autenticação.
 
-O catálogo mock é servido em `/api/products` e as configurações mock em `/api/settings`.
+O catálogo público lê a coleção `products` do Firestore. As regras de acesso estão em `firestore.rules`; publique-as no projeto Firebase antes de usar o catálogo. As imagens são servidas como arquivos estáticos pelo Vercel, sem ativar Firebase Storage.
+
+A implantação executa `npm run preparar-imagens`, que extrai os arquivos `product-images-*.tar.gz` para `public/images/produtos`. Para importar o CSV ao Firestore usando uma sessão autenticada no Google Cloud Shell:
+
+```bash
+npm ci --omit=dev
+npm run preparar-imagens
+npm run importar-firestore-produtos -- --dry-run
+npm run importar-firestore-produtos
+```
+
+O importador usa as credenciais ADC do Cloud Shell, cria apenas documentos ausentes e interrompe se encontrar dados conflitantes. Não coloque chaves de conta de serviço no repositório.
 
 ### Docker (qualquer servidor)
 
