@@ -1,0 +1,25 @@
+ACESSO ADMINISTRATIVO — PALETA DELIVERY
+
+Por segurança, este arquivo não guarda mais nenhuma senha.
+
+COMO CRIAR OU RECUPERAR O ACESSO DO DONO
+1. Abra a pasta "paleta" no VS Code e confira o arquivo .env (copie de .env.example se não existir).
+2. No .env, preencha:
+   DATABASE_URL=...   (conexão do PostgreSQL)
+   ADMIN_USER=admin
+   ADMIN_PASSWORD=... (escolha uma senha própria e forte, mínimo 8 caracteres)
+3. No terminal, dentro da pasta "paleta":
+   npm install
+   npm run configurar-admin
+   npm start
+4. Abra http://localhost:3000, clique em "Acesso da Empresa" e entre.
+5. Depois do primeiro acesso, apague ADMIN_PASSWORD do .env e crie um login para cada pessoa em
+   Administrativo -> Usuários e permissões. Cada um troca a própria senha em
+   Loja e comunicação -> Minha senha.
+
+IMPORTANTE
+- Se já existir um .env, NÃO o substitua: mantenha DATABASE_URL e SESSION_SECRET.
+- Nunca envie o .env, nem senhas, por e-mail, WhatsApp ou dentro de ZIPs.
+- O comando configurar-admin cria ou atualiza o usuário com perfil "owner" (dono).
+- Se o banco estiver indisponível, a loja mostra produtos demonstrativos. Para pedidos reais,
+  cadastro permanente e login, o PostgreSQL precisa estar conectado.

@@ -1,0 +1,13 @@
+node_modules
+.git
+.github
+.env
+.env.*
+!.env.example
+catalogo-importacao
+importacao
+test
+*.md
+*.txt
+.DS_Store
+test-e2e

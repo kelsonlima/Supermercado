@@ -1,0 +1,31 @@
+{
+  "name": "paleta-delivery",
+  "version": "1.2.0",
+  "description": "Supermercado Paleta — loja, delivery e painel de gestão com banco de dados online",
+  "main": "server.js",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "create-user": "node scripts/create-user.js",
+    "configurar-admin": "node scripts/setup-admin.js",
+    "preparar-catalogo": "node scripts/preparar-catalogo-sri-lanka.js",
+    "check": "node scripts/check-syntax.js",
+    "test": "node --test",
+    "ci": "npm run check && npm test",
+    "test:e2e": "node test-e2e/run.js",
+    "importar-imagens": "node scripts/importar-imagens-produtos.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1"
+  }
+}
