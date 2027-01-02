@@ -10,6 +10,8 @@ const rateLimit = require("express-rate-limit");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { pool, init } = require("./db");
+const { isFirebaseConfigured } = require("./firebase");
+const firestoreStore = require("./firestore-store");
 const { makeAudit } = require("./audit");
 const extras = require("./routes-extra");
 const zlib = require("zlib");
@@ -25,6 +27,7 @@ const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const TZ = Rules.TZ;
 const COOKIE_NAME = "paleta_session";
 const SESSION_HOURS = 12;
+const USE_FIRESTORE_PUBLIC = isFirebaseConfigured();
 
 const CONFIG_ERROR = !process.env.DATABASE_URL
   ? "Falta DATABASE_URL (endereço do banco PostgreSQL)."
@@ -375,6 +378,10 @@ app.get(
 
 // Regras de entrega (bairros e taxas, pedido mínimo, frete grátis, horários) guardadas no banco
 async function loadRules() {
+  if (USE_FIRESTORE_PUBLIC) {
+    const settings = await firestoreStore.loadSettings();
+    return Rules.normalizeRules(settings.rules);
+  }
   const { rows } = await pool.query("SELECT value FROM settings WHERE key = 'deliveryRules'");
   let raw = null;
   try {
@@ -400,9 +407,9 @@ app.get(
   wrap(async (req, res) => {
     // O cliente só enxerga o que está à venda; a equipe logada vê tudo (inclusive inativos)
     const isStaff = readCookie(req, COOKIE_NAME) ? !!(await authenticate(req)) : false;
-    const { rows } = await pool.query(
-      `SELECT * FROM products ${isStaff ? "" : "WHERE active = true"} ORDER BY id`
-    );
+    const rows = USE_FIRESTORE_PUBLIC
+      ? await firestoreStore.listProducts(isStaff)
+      : (await pool.query(`SELECT * FROM products ${isStaff ? "" : "WHERE active = true"} ORDER BY id`)).rows;
     // no-cache + ETag: o navegador sempre confere, mas só baixa de novo se mudou
     res.set("Cache-Control", "no-cache");
     res.set("Vary", "Cookie");
@@ -413,9 +420,14 @@ app.get(
 app.get(
   "/api/settings",
   wrap(async (req, res) => {
-    const { rows } = await pool.query("SELECT key, value FROM settings WHERE key IN ('whatsapp', 'pixKey')");
-    const out = { whatsapp: "", pixKey: "" };
-    for (const r of rows) out[r.key] = r.value;
+    let out = { whatsapp: "", pixKey: "" };
+    if (USE_FIRESTORE_PUBLIC) {
+      const settings = await firestoreStore.loadSettings();
+      out = { whatsapp: settings.whatsapp, pixKey: settings.pixKey };
+    } else {
+      const { rows } = await pool.query("SELECT key, value FROM settings WHERE key IN ('whatsapp', 'pixKey')");
+      for (const r of rows) out[r.key] = r.value;
+    }
     out.rules = await loadRules();
     res.set("Cache-Control", "no-store");
     res.json(out);
@@ -454,6 +466,20 @@ app.post(
     const rules = await loadRules();
     if (!rules.acceptOutsideHours && !Rules.isOpenAt(rules.hours, Rules.minutesNow(new Date(), TZ))) {
       throw new HttpError(409, `Estamos fechados agora. Atendemos ${Rules.describeHours(rules.hours)}.`);
+    }
+
+    if (USE_FIRESTORE_PUBLIC) {
+      const token = crypto.randomBytes(24).toString("hex");
+      const result = await firestoreStore.createOrder({
+        customer: { name, phone, address, notes, neighborhood: neighborhoodInput },
+        wanted,
+        rules,
+        body,
+        tokenHash: sha256(token),
+        now: new Date()
+      });
+      res.status(201).json({ order: mapOrder(result.order, result.lines), token });
+      return;
     }
 
     const client = await pool.connect();
@@ -542,6 +568,7 @@ app.post(
 async function hasOrderAccess(orderId, token) {
   if (typeof token !== "string" || !token || token.length > 200) return false;
   const hash = sha256(token);
+  if (USE_FIRESTORE_PUBLIC) return firestoreStore.hasOrderAccess(orderId, hash);
   const { rows } = await pool.query(
     `SELECT 1 FROM orders WHERE id = $1 AND token_hash = $2
      UNION ALL
@@ -557,7 +584,15 @@ app.get(
   wrap(async (req, res) => {
     const id = parseId(req.params.id);
     if (!(await hasOrderAccess(id, req.headers["x-order-token"]))) throw new HttpError(404, "Pedido não encontrado.");
+    if (USE_FIRESTORE_PUBLIC) {
+      const storedOrder = await firestoreStore.getOrder(id);
+      if (!storedOrder) throw new HttpError(404, "Pedido não encontrado.");
+      res.set("Cache-Control", "no-store");
+      res.json(mapOrder(storedOrder, storedOrder.items));
+      return;
+    }
     const [order] = await loadOrders("WHERE id = $1", [id], 1);
+    if (!order) throw new HttpError(404, "Pedido não encontrado.");
     res.set("Cache-Control", "no-store");
     res.json(order);
   })
@@ -575,12 +610,25 @@ app.post(
     const key = Rules.phoneKey(body.phone);
     if (!key) throw new HttpError(400, "Informe o WhatsApp usado no pedido.");
 
-    const { rows } = await pool.query("SELECT phone FROM orders WHERE id = $1", [id]);
-    if (!rows[0] || Rules.phoneKey(rows[0].phone) !== key) {
-      throw new HttpError(404, "Não encontramos um pedido com esse número e WhatsApp.");
+    const storedOrder = USE_FIRESTORE_PUBLIC ? await firestoreStore.getOrder(id) : null;
+    if (USE_FIRESTORE_PUBLIC) {
+      if (!storedOrder || Rules.phoneKey(storedOrder.phone) !== key) {
+        throw new HttpError(404, "Não encontramos um pedido com esse número e WhatsApp.");
+      }
+    } else {
+      const { rows } = await pool.query("SELECT phone FROM orders WHERE id = $1", [id]);
+      if (!rows[0] || Rules.phoneKey(rows[0].phone) !== key) {
+        throw new HttpError(404, "Não encontramos um pedido com esse número e WhatsApp.");
+      }
     }
 
     const token = crypto.randomBytes(24).toString("hex");
+    if (USE_FIRESTORE_PUBLIC) {
+      await firestoreStore.createLookupToken(id, sha256(token));
+      res.set("Cache-Control", "no-store");
+      res.json({ order: mapOrder(storedOrder, storedOrder.items), token });
+      return;
+    }
     await pool.query("INSERT INTO order_access_tokens (token_hash, order_id) VALUES ($1, $2)", [sha256(token), id]);
     // Mantém só os 10 acessos mais recentes de cada pedido
     await pool.query(

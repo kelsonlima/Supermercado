@@ -12,7 +12,12 @@ service cloud.firestore {
 
     match /products/{productId} {
       allow read: if isAdmin() || (resource.data.active == true);
-      allow write: if isAdmin();
+      allow update: if isAdmin()
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stockQty'])
+          && request.resource.data.stockQty is number
+          && request.resource.data.stockQty >= 0
+          && request.resource.data.stockQty <= resource.data.stockQty);
+      allow create, delete: if isAdmin();
     }
 
     match /categories/{categoryId} {
@@ -28,6 +33,18 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow create: if true;
       allow read, update, delete: if isAdmin();
+    }
+
+    match /orderAccessTokens/{tokenHash} {
+      allow create: if true;
+      allow read: if true;
+      allow update, delete: if isAdmin();
+    }
+
+    match /orderLookupKeys/{lookupHash} {
+      allow create: if true;
+      allow read: if true;
+      allow update, delete: if isAdmin();
     }
 
     match /users/{userId} {
