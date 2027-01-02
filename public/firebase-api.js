@@ -225,7 +225,25 @@
   async function getStock() {
     requireAdmin();
     const snapshot = await db.collection("products").get();
-    return snapshot.docs.map(normalizeProduct);
+    const movements = await db.collection("stockMovements").orderBy("createdAt", "desc").limit(500).get();
+    return {
+      products: snapshot.docs.map(normalizeProduct),
+      movements: movements.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          productId: data.productId,
+          productName: data.productName || "",
+          kind: data.kind,
+          delta: Number(data.delta || 0),
+          balance: Number(data.balance || 0),
+          note: data.note || "",
+          username: data.username || "",
+          orderId: data.orderId || null,
+          date: data.createdAt && data.createdAt.toDate ? data.createdAt.toDate().toLocaleString("pt-BR") : ""
+        };
+      })
+    };
   }
 
   async function getUsers() {
@@ -238,6 +256,49 @@
     requireAdmin();
     const snapshot = await db.collection("audit").orderBy("createdAt", "desc").limit(300).get();
     return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  }
+
+  async function moveStock(id, body) {
+    requireAdmin();
+    const ref = db.collection("products").doc(String(id));
+    const snapshot = await ref.get();
+    if (!snapshot.exists) throw Object.assign(new Error("Produto não encontrado."), { status: 404 });
+    const product = normalizeProduct(snapshot);
+    const delta = Number(body.delta);
+    const kind = String(body.kind || "");
+    if (!Number.isInteger(delta) || delta === 0 || !["entrada", "saida", "ajuste"].includes(kind)) {
+      throw Object.assign(new Error("Movimentação inválida."), { status: 400 });
+    }
+    const nextQty = kind === "ajuste" ? delta : product.stockQty + delta;
+    if (nextQty < 0) throw Object.assign(new Error("O estoque não pode ficar negativo."), { status: 409 });
+    const movementId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const movement = {
+      productId: Number(id),
+      productName: product.name,
+      kind,
+      delta: kind === "ajuste" ? nextQty - product.stockQty : delta,
+      balance: nextQty,
+      note: String(body.note || ""),
+      username: auth.currentUser.email,
+      createdAt: new Date()
+    };
+    await db.runTransaction(async (transaction) => {
+      transaction.update(ref, { trackStock: true, stockQty: nextQty });
+      transaction.set(db.collection("stockMovements").doc(movementId), movement);
+    });
+    return normalizeProduct(await ref.get());
+  }
+
+  async function saveStockSettings(id, body) {
+    requireAdmin();
+    const ref = db.collection("products").doc(String(id));
+    const snapshot = await ref.get();
+    if (!snapshot.exists) throw Object.assign(new Error("Produto não encontrado."), { status: 404 });
+    await ref.update({
+      trackStock: body.trackStock === true,
+      stockMin: Math.max(0, Number(body.stockMin || 0))
+    });
+    return normalizeProduct(await ref.get());
   }
 
   async function apiRequest(path, options) {
@@ -325,6 +386,12 @@
     if (path === "/admin/users") return getUsers();
     if (path === "/admin/audit") return getAudit();
     if (path === "/admin/stock") return getStock();
+    if (/^\/admin\/stock\/\d+\/move$/.test(path) && options.method === "POST") {
+      return moveStock(Number(path.split("/")[3]), options.body);
+    }
+    if (/^\/admin\/stock\/\d+\/settings$/.test(path) && options.method === "PUT") {
+      return saveStockSettings(Number(path.split("/")[3]), options.body);
+    }
     if (path === "/admin/privacy" && options.method !== "PUT") {
       requireAdmin();
       const snapshot = await db.collection("settings").doc("retentionMonths").get();
