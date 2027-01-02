@@ -721,7 +721,11 @@
       els.cartItems.innerHTML = entries
         .map(({ product, qty, unavailable }) => `
           <div class="cart-line">
-            <div class="cart-emoji" aria-hidden="true">${escapeHtml(product.emoji || "🛍️")}</div>
+            <div class="cart-emoji" aria-hidden="true">
+              ${product.imageUrl
+                ? `<img src="${escapeHtml(product.imageUrl)}" alt="" loading="lazy">`
+                : escapeHtml(product.emoji || "🛍️")}
+            </div>
             <div class="cart-info">
               <b>${escapeHtml(product.name)}</b>
               <small>${unavailable ? "Produto indisponível no catálogo — remova para continuar" : `${formatMoney(product.price)} • ${escapeHtml(product.unit || "unidade")}`}</small>
