@@ -235,12 +235,18 @@
     }
   }
 
-  // Foto que não carrega: mostra o emoji no lugar (o CSP não permite onerror inline)
+  // Foto que não carrega: mostra o emoji na vitrine e espaço neutro no carrinho
   document.addEventListener(
     "error",
     (ev) => {
       const img = ev.target;
       if (!img || img.tagName !== "IMG") return;
+      const cartThumb = img.closest(".cart-emoji");
+      if (cartThumb) {
+        img.remove();
+        cartThumb.innerHTML = '<span class="cart-image-neutral" aria-hidden="true"></span>';
+        return;
+      }
       const box = img.closest(".prod-img");
       if (!box) return;
       img.style.display = "none";
@@ -427,6 +433,11 @@
       };
     }
     return { qty: Math.max(0, Number(value) || 0), snapshot: null };
+  }
+
+  function cartProductImage(product) {
+    if (!product.imageUrl) return '<span class="cart-image-neutral" aria-hidden="true"></span>';
+    return `<img src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name || "Produto")}" loading="lazy">`;
   }
 
   function getCartEntries() {
@@ -721,11 +732,7 @@
       els.cartItems.innerHTML = entries
         .map(({ product, qty, unavailable }) => `
           <div class="cart-line">
-            <div class="cart-emoji" aria-hidden="true">
-              ${product.imageUrl
-                ? `<img src="${escapeHtml(product.imageUrl)}" alt="" loading="lazy">`
-                : escapeHtml(product.emoji || "🛍️")}
-            </div>
+            <div class="cart-emoji">${cartProductImage(product)}</div>
             <div class="cart-info">
               <b>${escapeHtml(product.name)}</b>
               <small>${unavailable ? "Produto indisponível no catálogo — remova para continuar" : `${formatMoney(product.price)} • ${escapeHtml(product.unit || "unidade")}`}</small>
