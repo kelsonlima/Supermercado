@@ -793,6 +793,7 @@
 
   function renderCheckoutSummary() {
     const box = document.getElementById("checkoutSummary");
+    const itemsBox = document.getElementById("checkoutItems");
     const subtotal = getCartTotal();
     const pricing = getPricing();
     let total = subtotal;
@@ -804,6 +805,23 @@
       }
     } else {
       html += `<div class="sum-warn">${escapeHtml(pricing.error)}</div>`;
+    }
+    if (itemsBox) {
+      itemsBox.innerHTML = getCartEntries()
+        .filter(({ unavailable }) => !unavailable)
+        .map(({ product, qty }) => `
+          <div class="checkout-item">
+            <div class="checkout-item-thumb" aria-hidden="true">
+              ${product.imageUrl
+                ? `<img src="${escapeHtml(product.imageUrl)}" alt="">`
+                : escapeHtml(product.emoji || "🛍️")}
+            </div>
+            <div class="checkout-item-info">
+              <b>${escapeHtml(product.name)}</b>
+              <small>${qty} × ${formatMoney(product.price)}</small>
+            </div>
+          </div>
+        `).join("");
     }
     if (box) box.innerHTML = html;
     els.checkoutTotal.textContent = formatMoney(total);
